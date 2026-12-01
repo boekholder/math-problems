@@ -53,7 +53,7 @@ def gits(*args, **kw) -> str:
 # ---------- Ableitung aus dem Gold-Patch ----------
 
 DIFF_FILE = re.compile(r"^diff --git a/(.+) b/(.+)$")
-HUNK = re.compile(r"^@@ -(\d+)(?:,(\d+))? \+\d+(?:,\d+)? @@")
+HUNK = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@")
 
 
 def enclosing_symbol(source: str, line: int) -> str:
@@ -73,10 +73,11 @@ def enclosing_symbol(source: str, line: int) -> str:
             return ".".join(names) or "TODO"
 
 
-def locations_from_gold(gold_u0: str) -> list[dict]:
-    """Zeilen beziehen sich auf den Startzustand (das, was der Agent sieht)."""
+def locations_from_setup(setup_u0: str) -> list[dict]:
+    """Bug-Stellen im Startzustand: Nachher-Seite (+) der src-Hunks des Setup-Patches.
+    Reine Löschungen (Count 0) zeigen auf die Zeile vor der Lücke."""
     locs, cur = [], None
-    for line in gold_u0.splitlines():
+    for line in setup_u0.splitlines():
         if m := DIFF_FILE.match(line):
             cur = m.group(2)
         elif (m := HUNK.match(line)) and cur:
@@ -106,7 +107,7 @@ def collect(base: str, a) -> dict:
         raise ValueError(f"Keine Änderung in {tests}/, also kein aufdeckender Test entfernt/abgeschwächt.")
     return {
         "setup": git("diff", base), "test": test, "gold": gold,
-        "gold_u0": git(*rev, "-U0", base, "--", src).decode(),
+        "setup_u0": git("diff", "-U0", base, "--", src).decode(),
         "src_files": gits("diff", "--name-only", base, "--", src).splitlines(),
         "test_files": gits("diff", "--name-only", base, "--", tests).splitlines(),
     }
@@ -123,7 +124,7 @@ def find_schema(out: Path) -> str | None:
 
 def build_task(d: dict, a, base: str, task_id: int, out: Path, root: Path) -> dict:
     rel = lambda name: Path(os.path.relpath(out / name, root)).as_posix()
-    locs = locations_from_gold(d["gold_u0"])
+    locs = locations_from_setup(d["setup_u0"])
     symbols = list(dict.fromkeys(l["symbol"] for l in locs if l["symbol"] != "TODO"))
     scope = d["src_files"] + d["test_files"]
     return {
