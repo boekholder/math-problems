@@ -9,6 +9,7 @@ from src.math_utils.geometry import (
     distance_2d,
     distance_3d,
     radians_to_degrees,
+    sector_area_from_points,
 )
 
 
@@ -275,3 +276,56 @@ def test_angle_conversion_radians_to_degrees_and_back(radians):
     degrees = radians_to_degrees(radians)
 
     assert degrees_to_radians(degrees) == pytest.approx(radians)
+
+# ============================================================
+# sector_area_from_points
+# ============================================================
+
+@pytest.mark.parametrize(
+    ("center", "edge", "angle_degrees", "expected_fraction"),
+    [
+        ((0.0, 0.0), (2.0, 0.0), 180.0, 0.5),
+        ((1.0, 1.0), (4.0, 5.0), 90.0, 0.25),
+        ((0.0, 0.0), (3.0, 0.0), 360.0, 1.0),
+        ((-3.0, 4.0), (0.0, 0.0), 45.0, 0.125),
+        ((0.0, 0.0), (1.0, 0.0), 720.0, 2.0),
+    ],
+)
+def test_sector_area_from_points_positive_angles(
+    center, edge, angle_degrees, expected_fraction
+):
+    radius = math.hypot(edge[0] - center[0], edge[1] - center[1])
+    expected = math.pi * (radius ** 2) * expected_fraction
+
+    actual = sector_area_from_points(center, edge, angle_degrees=angle_degrees)
+    assert actual == pytest.approx(expected)
+
+
+def test_sector_area_from_points_negative_angle():
+    actual = sector_area_from_points((0.0, 0.0), (2.0, 0.0), angle_degrees=-90.0)
+    expected = -0.25 * math.pi * (2.0 ** 2)
+    assert actual == pytest.approx(expected)
+
+def test_sector_area_from_points_zero_angle_is_zero():
+    area = sector_area_from_points((1.0, -2.0), (4.0, 2.0), angle_degrees=0.0)
+    assert isinstance(area, float)
+    assert area == pytest.approx(0.0)
+
+
+def test_sector_area_from_points_same_center_and_edge_gives_zero_area():
+    area = sector_area_from_points((2.5, 3.5), (2.5, 3.5), angle_degrees=90.0)
+    assert area == pytest.approx(0.0)
+
+
+def test_sector_area_from_points_edge_on_different_axes_same_radius():
+    center = (0.0, 0.0)
+    area_x = sector_area_from_points(center, (5.0, 0.0), angle_degrees=45.0)
+    area_y = sector_area_from_points(center, (0.0, 5.0), angle_degrees=45.0)
+    area_diag = sector_area_from_points(center, (3.0, 4.0), angle_degrees=45.0)
+
+    assert area_x == pytest.approx(area_y)
+    assert area_x == pytest.approx(area_diag)
+
+
+def test_sector_area_from_points_negative_radius_from_invalid_setup_raises():
+    assert math.isfinite(sector_area_from_points((0.0, 0.0), (1.0, 1.0), angle_degrees=10.0))

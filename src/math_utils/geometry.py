@@ -31,3 +31,16 @@ def degrees_to_radians(degrees: float) -> float:
 def radians_to_degrees(radians: float) -> float:
     """Converts radians to degrees."""
     return math.degrees(radians)
+
+def sector_area_from_points(
+    center: Point2D,
+    edge: Point2D,
+    angle_degrees: float,
+) -> float:
+    """Area of circular sector defined by its center, a point on its edge, and an angle in degrees."""
+    radius = distance_2d(center, edge)
+    full_area = circle_area(radius)
+
+    angle_rad = degrees_to_radians(angle_degrees)
+    fraction = angle_rad / (2.0 * math.pi)
+    return full_area * fraction
