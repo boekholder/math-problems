@@ -24,7 +24,7 @@ DEFAULTS = {
     "lang": "python",
     "lang_version": "3.12",
     "budget": {
-        "max_steps": 30, "max_tokens": 30000, "timeout_s": 300,
+        "max_steps": 30, "max_tokens": 200000, "timeout_s": 300,
         "max_model_calls": 50, "max_tool_calls": 100,
         "max_content_tokens": 16384, "max_retries": 3,
     },
@@ -122,7 +122,7 @@ def find_schema(out: Path) -> str | None:
     return None
 
 
-def build_task(d: dict, a, base: str, task_id: int, out: Path, root: Path) -> dict:
+def build_task(d: dict, a, base: str, task_id: str, out: Path, root: Path) -> dict:
     rel = lambda name: Path(os.path.relpath(out / name, root)).as_posix()
     locs = locations_from_setup(d["setup_u0"])
     symbols = list(dict.fromkeys(l["symbol"] for l in locs if l["symbol"] != "TODO"))
@@ -175,8 +175,8 @@ def existing_parent(p: Path) -> Path:
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", required=True, help="Task-Ordner im Zielbenchmark")
-    p.add_argument("--repo-id", type=int, required=True)
-    p.add_argument("--task-id", type=int, help="Standard: Ordnername, falls numerisch")
+    p.add_argument("--repo-id", type=str, required=True)
+    p.add_argument("--task-id", type=str, help="Standard: Ordnername, falls numerisch")
     p.add_argument("--src-dir", default="src")
     p.add_argument("--tests-dir", default="tests")
     p.add_argument("--harness-root", help="Standard: Git-Root des Ordners von --out")
@@ -189,7 +189,7 @@ def main():
     if a.task_id is not None:
         task_id = a.task_id
     elif out.name.isdigit():
-        task_id = int(out.name)
+        task_id = out.name
     else:
         sys.exit("Ordnername ist nicht numerisch, bitte --task-id angeben.")
 
