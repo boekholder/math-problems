@@ -9,6 +9,7 @@ from .geometry import (
     radians_to_degrees,
 )
 from .linear_algebra import cross_product_3d, dot_product, magnitude, normalize
+from .path_analysis import turn_angle_summary
 from .statistics import mean, median, std_dev, variance
 
 __all__ = [
@@ -25,6 +26,7 @@ __all__ = [
     "dot_product",
     "magnitude",
     "normalize",
+    "turn_angle_summary",
     "mean",
     "median",
     "std_dev",
